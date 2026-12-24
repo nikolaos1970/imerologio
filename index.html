@@ -1,4 +1,25 @@
 <!DOCTYPE html>
+<!--
+  Ημερολόγιο Καθηγητή (Teacher's Diary)
+  Copyright (C) 2026 Νικόλαος Παπανικολόπουλος Ι.
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  This program is free software: you can redistribute it and/or modify
+  it under the terms of the GNU General Public License as published by
+  the Free Software Foundation, either version 3 of the License, or
+  (at your option) any later version.
+
+  This program is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU General Public License for more details.
+
+  You should have received a copy of the GNU General Public License
+  along with this program.  If not, see <https://www.gnu.org/licenses/>.
+
+  Οδηγός για προγραμματιστές: βλέπε το σχόλιο στην αρχή του κώδικα JavaScript
+  (παρακάτω) και το αρχείο README.md του αποθετηρίου.
+-->
 <html lang="el">
 <head>
 <meta charset="utf-8">
@@ -47,18 +68,95 @@ table{border-collapse:collapse}th,td{padding:5px 8px;border-bottom:1px solid var
 <body>
 <div id="ub" class="np"></div><div id="app"></div><div id="m"></div><div id="t"></div>
 <script>
-const VER="1.7",K="imerologio_v1",$=s=>document.querySelector(s),uid=()=>Math.random().toString(36).slice(2,9);
+// Ημερολόγιο Καθηγητή — Copyright (C) 2026 Νικόλαος Παπανικολόπουλος Ι. — GPL-3.0-or-later (βλέπε LICENSE)
+/* ============================================================================
+   ΟΔΗΓΟΣ ΓΙΑ ΠΡΟΓΡΑΜΜΑΤΙΣΤΕΣ
+   ============================================================================
+   ΑΡΧΙΤΕΚΤΟΝΙΚΗ
+   - Όλη η εφαρμογή είναι ένα αρχείο (HTML + CSS + JS), χωρίς εξωτερικές
+     βιβλιοθήκες και χωρίς διαδικασία build. Δουλεύει offline ως PWA
+     (sw.js, manifest.webmanifest).
+   - Δεν υπάρχει server. Ολόκληρη η κατάσταση είναι ένα αντικείμενο S που
+     αποθηκεύεται ως JSON στο localStorage, με κλειδί K.
+   - Κάθε οθόνη («όψη») είναι συνάρτηση που επιστρέφει HTML ως κείμενο
+     (home, cl, st, tb, cols, dy, pr, bk, help, stats, cmp). Η τρέχουσα όψη
+     περιγράφεται από το αντικείμενο v, π.χ. {n:"st", cid:<τμήμα>, sid:<μαθητής>}.
+     Η go(n,{...}) αλλάζει όψη και η render() τη ζωγραφίζει στο #app.
+   - Οι χειριστές συμβάντων είναι inline (onclick=...) και καλούν καθολικές
+     συναρτήσεις. Μετά από κάθε αλλαγή δεδομένων καλείται save() και, αν
+     χρειάζεται, render().
+
+   ΜΟΝΤΕΛΟ ΔΕΔΟΜΕΝΩΝ (S)
+   S = {
+     year: "2026–2027", avg: true,            // σχολικό έτος, πρόταση μέσου όρου
+     lb: <ms>, ls: <ms>,                      // τελευταίο αντίγραφο ασφαλείας / εσωτ. αντίγραφο
+     demo: true,                              // ΜΟΝΟ στην εκδοχή δοκιμής (demo.html)
+     classes: [{
+       id, name, yr: "1"|"2"|"3",             // τάξη Λυκείου
+       wr: bool,                              // μάθημα με γραπτές εξετάσεις
+       s100: bool,                            // εμφάνιση και της κλίμακας 0–100 (όλες οι στήλες)
+       u: <ms>,                               // τελευταία αλλαγή (χρησιμοποιείται στη συγχώνευση)
+       cols: [{ id, name, g: "1"|"2",         // g = περίοδος (Α΄/Β΄ τετράμηνο)
+                type: "test"|"exam"|"term"|"final", w: βαρύτητα, s100: bool }],
+       students: [{ id, am, last, first, parent, notes, other,
+                    g: { <id στήλης>: "βαθμός ως κείμενο" } }],
+       dy: [{ id, d: "ΕΕΕΕ-ΜΜ-ΗΗ", t: "Ύλη|Εργασία|Διαγώνισμα|Προθεσμία|Άλλο", x: "σημείωση" }]
+     }]
+   }
+   - Οι βαθμοί αποθηκεύονται πάντα ως κείμενο στην κλίμακα 0–20 (η 0–100 είναι
+     μόνο προβολή/εισαγωγή, απλό ×5). Ο αριθμός προκύπτει με num().
+
+   ΚΑΝΟΝΕΣ ΑΣΦΑΛΕΙΑΣ ΔΕΔΟΜΕΝΩΝ (ΜΗΝ ΤΟΥΣ ΠΑΡΑΒΙΑΖΕΤΕ)
+   1. Μην αλλάζετε ποτέ το κλειδί αποθήκευσης K («imerologio_v1»): οι χρήστες
+      θα έχαναν τα δεδομένα τους.
+   2. Αλλαγές στο σχήμα να είναι μόνο προσθετικές: νέα πεδία με ασφαλή
+      προεπιλογή όταν λείπουν. Μην μετονομάζετε και μην αφαιρείτε υπάρχοντα πεδία.
+   3. Το αρχείο αντιγράφου ασφαλείας είναι το JSON του S. Ό,τι αλλάζει στο
+      σχήμα πρέπει να εξακολουθεί να διαβάζεται από παλιά αντίγραφα.
+   4. Η εκδοχή δοκιμής (demo.html) χρησιμοποιεί ΞΕΧΩΡΙΣΤΟ κλειδί
+      («imerologio_demo_v1») και σημαία S.demo. Η κανονική εφαρμογή αρνείται να
+      εισάγει αντίγραφα με S.demo ή με τμήματα που έχουν id που αρχίζει από «demo».
+
+   ΕΚΔΟΣΕΙΣ ΚΑΙ ΕΝΗΜΕΡΩΣΕΙΣ
+   - Ο αριθμός έκδοσης είναι η σταθερά VER εδώ και η σταθερά V στο sw.js.
+     Πρέπει να συμφωνούν. Για κάθε αλλαγή που θέλετε να φτάσει στους χρήστες,
+     αυξήστε και τα δύο.
+   - Ο service worker ΔΕΝ ενημερώνεται σιωπηλά: η νέα έκδοση περιμένει και η
+     εφαρμογή δείχνει μήνυμα «Υπάρχει νέα έκδοση» (Ενημέρωση τώρα / Αργότερα).
+     Η ενημέρωση αλλάζει μόνο τα αρχεία και όχι τα δεδομένα. Πριν την ενημέρωση
+     γράφεται εσωτερικό αντίγραφο στο K+"_snap" (επαναφέρεται αυτόματα αν τα
+     κύρια δεδομένα βρεθούν χαλασμένα).
+
+   ΠΩΣ ΠΡΟΣΘΕΤΩ...
+   - Νέα όψη: γράψτε function mia(){return hd("Τίτλος",back(c))+`...`}, προσθέστε
+     την στο αντικείμενο της render() και καλέστε go("mia",{cid:...}).
+   - Νέο πεδίο στο μοντέλο: προσθέστε το με προεπιλογή (κανόνας 2) και
+     τροποποιήστε, αν χρειάζεται, τις tbl(), imp()/mrg() και impRows().
+   - Νέος υπολογισμός βαθμού: δείτε sugg (πρόταση τετραμήνου), ann (ετήσιος),
+     ov/cov (συνολικός), cav (μέσος όρος στήλης).
+   - Κείμενα: το περιβάλλον είναι στα ελληνικά. Τα κείμενα βοήθειας βρίσκονται
+     στη help().
+
+   ΔΟΚΙΜΕΣ
+   - Χειροκίνητη: ανοίξτε το index.html ή τρέξτε έναν τοπικό server
+     (π.χ. python3 -m http.server) για να δουλέψει και ο service worker.
+   - Αυτόματη «smoke» δοκιμή: tests/smoke.js (βλέπε README.md).
+   ============================================================================ */
+const VER="1.8",K="imerologio_v1",$=s=>document.querySelector(s),uid=()=>Math.random().toString(36).slice(2,9);
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const p2=n=>String(n).padStart(2,"0"),today=()=>{const d=new Date();return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())},fd=d=>d.split("-").reverse().join("/");
 const r1=x=>Math.round(x*10)/10,num=x=>{const n=parseFloat(String(x).replace(",","."));return isNaN(n)?null:n},nz=x=>String(x).replace(/^(-?\d+)\.(\d+)$/,"$1,$2"),q0=x=>x==null?"":x;
+// ===== ΚΑΤΑΣΤΑΣΗ: φόρτωση από localStorage, με αυτόματη ανάκτηση από το εσωτερικό αντίγραφο K+"_snap" =====
 let S=(()=>{const ld=k=>{try{const r=localStorage.getItem(k);return r?JSON.parse(r):null}catch(e){return null}},ok=d=>d&&Array.isArray(d.classes);let d=ld(K);if(!ok(d)){const b=ld(K+"_snap");if(ok(b)){d=b;window._rec=1}}if(ok(d))return d;const t=new Date(),y=t.getFullYear(),s=t.getMonth()>=8?y:y-1;return{year:s+"–"+(s+1),avg:true,classes:[]}})();
 let v={n:"home"};
+// ===== ΑΠΟΘΗΚΕΥΣΗ: ενημερώνει το u του τρέχοντος τμήματος και κρατά εσωτερικό αντίγραφο ανά 24 ώρες =====
 function save(){try{const c=S.classes.find(x=>x.id===v.cid);if(c)c.u=Date.now();const p=localStorage.getItem(K);if(p&&(!S.ls||Date.now()-S.ls>864e5)){localStorage.setItem(K+"_snap",p);S.ls=Date.now()}localStorage.setItem(K,JSON.stringify(S))}catch(e){toast("Η αποθήκευση απέτυχε")}}
 function toast(t){const e=$("#t");e.textContent=t;e.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display="none",2600)}
 const go=(n,o)=>{v=Object.assign({n},o);render();scrollTo(0,0)};
 const cls=()=>S.classes.find(c=>c.id===v.cid),stu=()=>cls().students.find(s=>s.id===v.sid);
 const mc=(n,t,g,w)=>({id:uid(),name:n,type:t,g:g,w:w});
 function tpl(wr){const a=[mc("Τεστ 1","test","1",1),mc("Τεστ 2","test","1",1),mc("Διαγώνισμα 1","exam","1",2),mc("Α΄ Τετράμηνο","term","1",1),mc("Τεστ 3","test","2",1),mc("Τεστ 4","test","2",1),mc("Διαγώνισμα 2","exam","2",2),mc("Β΄ Τετράμηνο","term","2",1)];if(wr)a.push(mc("Γραπτά εξετάσεις","final","1",1));return a}
+// ===== ΥΠΟΛΟΓΙΣΜΟΙ ΒΑΘΜΩΝ: sugg (πρόταση τετραμήνου), ann (ετήσιος), ov/cov/cav (μέσοι όροι) =====
 function sugg(c,s,g){let a=0,w=0;c.cols.forEach(k=>{if((k.type==="test"||k.type==="exam")&&k.g===g){const n=num(s.g[k.id]);if(n!==null){a+=n*k.w;w+=k.w}}});return w?r1(a/w):null}
 function ann(c,s){const t=g=>{const k=c.cols.find(k=>k.type==="term"&&k.g===g);return k?num(s.g[k.id]):null},a=t("1"),b=t("2");if(a===null||b===null)return null;const o=(a+b)/2;if(!c.wr)return r1(o);const k=c.cols.find(k=>k.type==="final"),f=k?num(s.g[k.id]):null;if(f===null)return null;return r1(c.yr==="3"?.6*o+.4*f:(o+f)/2)}
 function modal(h){const m=$("#m");m.innerHTML="<div>"+h+"</div>";m.style.display="flex"}
@@ -66,17 +164,20 @@ const cm=()=>{$("#m").style.display="none"};
 function ask(msg,fn,b){window._f=fn;modal(`<p>${esc(msg)}</p><div class="btns"><button class="d" onclick="cm();_f()">${b||"Ναι, διαγραφή"}</button><button class="s" onclick="cm()">Άκυρο</button></div>`)}
 const hd=(t,to)=>`<div class="top np"><button class="s sm" onclick="${to||"go('home')"}">‹ Πίσω</button><h2>${esc(t)}</h2></div>`;
 const back=c=>`go('cl',{cid:'${c.id}'})`;
+// ===== ΟΨΕΙΣ: κάθε όψη είναι συνάρτηση που επιστρέφει HTML· προσθέστε νέες όψεις εδώ =====
 function render(){app.innerHTML=({home,cl,st,tb,cols,dy,pr,bk,help,stats,cmp})[v.n]()}
 const app=$("#app");
+// ----- Όψη: αρχική οθόνη (τμήματα, «Προσεχώς», υπενθύμιση αντιγράφου) -----
 function home(){const up=[];S.classes.forEach(c=>(c.dy||[]).forEach(e=>{if(e.d>=today()&&e.t!=="Ύλη"&&e.t!=="Άλλο")up.push([e,c])}));up.sort((a,b)=>a[0].d<b[0].d?-1:1);
 const n=S.classes.reduce((a,c)=>a+c.students.length,0),d=S.lb?Math.floor((Date.now()-S.lb)/864e5):null;
 return`<h1>Ημερολόγιο Καθηγητή</h1>`+(n&&(d===null||d>14)?`<div class="card warn">${d===null?"Δεν έχεις κάνει ακόμη αντίγραφο ασφαλείας.":"Το τελευταίο αντίγραφο ασφαλείας έγινε πριν "+d+" ημέρες."}<div class="btns"><button class="sm" onclick="go('bk')">Κάνε αντίγραφο τώρα</button></div></div>`:"")+
 `<label>Σχολικό έτος</label><input value="${esc(S.year)}" onchange="S.year=this.value;save()">`+
 (up.length?`<h2 class="mt">Προσεχώς</h2><div class="card">${up.slice(0,5).map(([e,c])=>`<div class="row"><span class="t"><b>${fd(e.d)}</b> ${esc(e.t)}: ${esc(e.x)}<br><small>${esc(c.name)}</small></span></div>`).join("")}</div>`:"")+
 `<h2 class="mt">Τμήματα</h2>`+(S.classes.map(c=>`<div class="card row" onclick="go('cl',{cid:'${c.id}'})"><div class="t"><b>${esc(c.name)}</b><br><small>${c.students.length} μαθητές</small></div>›</div>`).join("")||`<div class="empty">Ξεκίνα φτιάχνοντας το πρώτο σου τμήμα.<br>Μετά θα προσθέσεις τους μαθητές.</div>`)+
-`<div class="btns"><button onclick="newClass()">+ Νέο τμήμα</button><button class="s" onclick="go('bk')">Αντίγραφα και μεταφορά</button><button class="s" onclick="go('help')">Βοήθεια</button></div><p class="mut mt">Δωρεάν εφαρμογή, παρέχεται «ως έχει», χωρίς καμία εγγύηση. Έκδοση ${VER}. <span class="lk" onclick="go('help')">Περισσότερα</span></p>`}
+`<div class="btns"><button onclick="newClass()">+ Νέο τμήμα</button><button class="s" onclick="go('bk')">Αντίγραφα και μεταφορά</button><button class="s" onclick="go('help')">Βοήθεια</button></div><p class="mut mt">Δωρεάν εφαρμογή, παρέχεται «ως έχει», χωρίς καμία εγγύηση. Δημιουργός: Νικόλαος Παπανικολόπουλος Ι. · Ελεύθερο λογισμικό (GPL-3.0-or-later). Έκδοση ${VER}. <span class="lk" onclick="go('help')">Περισσότερα</span></p>`}
 function newClass(){modal(`<h2>Νέο τμήμα</h2><label>Όνομα (π.χ. Α1 – Μαθηματικά)</label><input id="nm"><label>Τάξη</label><select id="ny"><option value="1">Α΄ Λυκείου</option><option value="2">Β΄ Λυκείου</option><option value="3">Γ΄ Λυκείου</option></select><label><input type="checkbox" class="ck" id="nw">Μάθημα με γραπτές προαγωγικές/απολυτήριες εξετάσεις</label><div class="btns"><button onclick="addClass()">Δημιουργία</button><button class="s" onclick="cm()">Άκυρο</button></div>`)}
 function addClass(){const n=$("#nm").value.trim();if(!n)return toast("Γράψε ένα όνομα");const wr=$("#nw").checked;S.classes.push({id:uid(),name:n,yr:$("#ny").value,wr:wr,cols:tpl(wr),students:[],dy:[],u:Date.now()});save();cm();render()}
+// ----- Όψη: τμήμα (λίστα μαθητών και κουμπιά) -----
 function cl(){const c=cls();return hd(c.name)+`<input id="q" placeholder="Αναζήτηση μαθητή" value="${esc(v.q||"")}" oninput="v.q=this.value;$('#list').innerHTML=list()">
 <div class="btns"><button onclick="newStu()">+ Μαθητής</button><button class="s" onclick="paste()">Εισαγωγή από Excel / λίστα</button><button class="s" onclick="go('tb',{cid:'${c.id}'})">Πίνακας</button><button class="s" onclick="go('dy',{cid:'${c.id}'})">Ημερολόγιο</button><button class="s" onclick="go('stats',{cid:'${c.id}'})">Μέσοι όροι</button><button class="s" onclick="go('pr',{cid:'${c.id}'})">Αναφορές</button><button class="s" onclick="go('cols',{cid:'${c.id}'})">Ρυθμίσεις</button></div><div class="card" id="list">${list()}</div>`}
 function list(){const c=cls(),q=(v.q||"").toLowerCase();return c.students.map((s,i)=>[s,i+1]).filter(([s])=>(s.last+" "+s.first).toLowerCase().includes(q)).map(([s,i])=>`<div class="row" onclick="go('st',{cid:'${c.id}',sid:'${s.id}'})"><span class="n">${i}</span><span class="t">${esc(s.last)} ${esc(s.first)}</span>›</div>`).join("")||'<div class="empty">Δεν υπάρχουν μαθητές. Πάτα «+ Μαθητής» ή «Επικόλληση λίστας».</div>'}
@@ -97,6 +198,7 @@ if(t==="inlineStr")val=[...c.querySelectorAll("t")].map(x=>x.textContent).join("
 function paste(){modal(`<h2>Εισαγωγή από Excel / λίστα</h2><p class="mut">Στήλες με τη σειρά: Επώνυμο, Όνομα, Πατρώνυμο, Αρ. μητρώου. Αν η πρώτη γραμμή έχει επικεφαλίδες, αναγνωρίζονται αυτόματα, και το ίδιο οι στήλες βαθμών με το όνομα της στήλης (π.χ. «Τεστ 1»).</p><label class="fb">Επιλογή αρχείου (.xlsx ή .csv)<input type="file" accept=".xlsx,.csv,.txt" onchange="pf(this)" hidden></label><label>Ή επικόλλησε εδώ τα κελιά</label><textarea id="pt" rows="7" placeholder="Κράτησε πατημένο εδώ και διάλεξε Επικόλληση"></textarea><div class="btns"><button class="s" onclick="pcb()">Επικόλληση από πρόχειρο</button><button onclick="impRows(txt2rows($('#pt').value))">Εισαγωγή</button><button class="s" onclick="cm()">Άκυρο</button></div>`);setTimeout(()=>{const p=$("#pt");p&&p.focus()},60)}
 async function pcb(){try{$("#pt").value=await navigator.clipboard.readText()}catch(e){toast("Δεν επιτρέπεται η ανάγνωση του πρόχειρου. Κράτησε πατημένο στο πλαίσιο και διάλεξε Επικόλληση.")}}
 async function pf(el){const f=el.files[0];if(!f)return;try{const b=await f.arrayBuffer();impRows(f.name.toLowerCase().endsWith(".xlsx")?await readXlsx(b):txt2rows(dec(b)))}catch(e){toast("Δεν μπόρεσα να διαβάσω το αρχείο")}}
+// ===== ΕΙΣΑΓΩΓΗ μαθητών και βαθμών από πίνακα (xlsx, csv ή επικόλληση)· οι επικεφαλίδες αναγνωρίζονται από το όνομα =====
 function impRows(rows){const c=cls();rows=rows.filter(r=>r.some(x=>String(x).trim()));if(!rows.length)return toast("Δεν βρέθηκαν δεδομένα");
 const nr=x=>String(x).trim().toLowerCase().replace(/[.\s·]/g,"").normalize("NFD").replace(/[\u0300-\u036f]/g,""),h=rows[0].map(nr),hh=h.some(x=>x==="επωνυμο"||x==="ονομα");let m={last:0,first:1,parent:2,am:3},gm={};
 if(hh){m={};h.forEach((x,j)=>{if(x==="επωνυμο")m.last=j;else if(x==="ονομα")m.first=j;else if(x.startsWith("πατρωνυμο")||x.startsWith("ονομαπατερα"))m.parent=j;else if(x==="αρμητρωου"||x==="αμ"||x==="αριθμοσμητρωου")m.am=j;else{const k=c.cols.find(k=>nr(k.name)===x);if(k)gm[j]=k.id}});rows=rows.slice(1)}
@@ -105,12 +207,15 @@ let a=0,u=0;rows.forEach(r=>{const g=j=>j==null||r[j]==null?"":String(r[j]).trim
 if(g(m.parent))s.parent=g(m.parent);if(g(m.am))s.am=g(m.am);Object.keys(gm).forEach(j=>{if(g(j)!=="")s.g[gm[j]]=g(j).replace(",",".")})});
 if(!a&&!u)return toast("Δεν βρέθηκε στήλη «Επώνυμο»");c.students.sort(byName);save();cm();render();toast(a+" νέοι μαθητές, "+u+" ενημερώθηκαν")}
 const fld=(k,l)=>`<label>${l}</label><input value="${esc(stu()[k])}" onchange="stu().${k}=this.value;save()">`;
+// ----- Όψη: καρτέλα μαθητή (βαθμοί, προτάσεις, μέσοι όροι τάξης) -----
 function st(){const c=cls(),s=stu(),i=c.students.indexOf(s),a=ann(c,s);
 return hd(`${i+1}. ${s.last} ${s.first}`,back(c))+`<div class="card"><div class="g${anyS(c)?" g3":""}">${anyS(c)?"<span></span><small>0–20</small><small>0–100</small>":""}`+c.cols.map(k=>{const n=num(s.g[k.id]),bad=s.g[k.id]&&(n===null||n<0||n>20),sg=k.type==="term"&&S.avg?sugg(c,s,k.g):null;
 return`<span>${esc(k.name)}${cavTxt(c,k,bad?null:n)}</span><input inputmode="decimal" class="${bad?"bad":""}" value="${esc(s.g[k.id]||"")}" onchange="stu().g['${k.id}']=this.value;save();render()">`+(anyS(c)?(!is5(c,k)?"<span></span>":`<input inputmode="decimal" class="${bad?"bad":""}" value="${n!==null?String(r1(n*5)).replace(".",","):esc(s.g[k.id]||"")}" onchange="stu().g['${k.id}']=from100(this.value);save();render()">`):"")+(sg!==null?`<div class="sg"><small>Προτεινόμενος μέσος όρος: <b>${sg}${p5k(c,k,sg)}</b></small><button class="sm s" onclick="stu().g['${k.id}']='${sg}';save();render()">Χρήση</button></div>`:"")}).join("")+`</div>`+(a!==null?`<div class="an">Προτεινόμενος ετήσιος βαθμός: <b>${a}${p5(c,a)}</b><br><small>Έλεγξε τον τρόπο υπολογισμού με τις οδηγίες του σχολείου.</small></div>`:"")+`</div>
 <div class="btns"><button class="s" onclick="go('cmp',{cid:'${c.id}',sid:'${s.id}'})">Σύγκριση με την τάξη</button></div><details><summary>Στοιχεία μαθητή</summary>${fld("last","Επώνυμο")}${fld("first","Όνομα")}${fld("parent","Όνομα πατέρα / μητέρας")}${fld("am","Αριθμός μητρώου")}${fld("notes","Παρατηρήσεις")}${fld("other","Άλλο")}</details>
 <button class="d sm" onclick="ask('Διαγραφή του μαθητή;',()=>{const c=cls();c.students=c.students.filter(x=>x.id!=='${s.id}');save();go('cl',{cid:'${c.id}'})})">Διαγραφή μαθητή</button>`}
+// ----- Όψη: πίνακας γρήγορης καταχώρισης βαθμών -----
 function tb(){const c=cls();return hd(c.name,back(c))+`<div class="tw"><table class="gt"><tr><th>Μαθητής</th>${c.cols.map(k=>`<th>${esc(k.name)}</th>`).join("")}</tr>${c.students.map(s=>`<tr><td>${esc(s.last)} ${esc(s.first)}</td>${c.cols.map(k=>`<td><input inputmode="decimal" value="${esc(s.g[k.id]||"")}" oninput="cls().students.find(x=>x.id==='${s.id}').g['${k.id}']=this.value;save();ua();u5('${s.id}','${k.id}',this.value)">${is5(c,k)?`<br><small id="h_${s.id}_${k.id}">${(n=>n===null?"":"= "+f1(n*5))(num(s.g[k.id]))}</small>`:""}</td>`).join("")}</tr>`).join("")}<tr><td><b>Μ.Ο. τάξης</b></td>${c.cols.map(k=>{const a=cav(c,k);return`<td id="av_${k.id}"><b>${a?f1(a.a)+(is5(c,k)?" <small>("+f1(a.a*5)+")</small>":""):"–"}</b></td>`}).join("")}</tr></table></div>`}
+// ----- Όψη: ρυθμίσεις τμήματος και στήλες -----
 function cols(){const c=cls(),ty=[["test","Τεστ"],["exam","Διαγώνισμα"],["term","Τετράμηνο"],["final","Γραπτά εξετάσεων"]];return hd("Ρυθμίσεις τμήματος",back(c))+`<label>Όνομα τμήματος</label><input value="${esc(c.name)}" onchange="cls().name=this.value;save()">
 <label>Τάξη</label><select onchange="cls().yr=this.value;save()">${[["1","Α΄ Λυκείου"],["2","Β΄ Λυκείου"],["3","Γ΄ Λυκείου"]].map(([a,b])=>`<option value="${a}" ${c.yr===a?"selected":""}>${b}</option>`).join("")}</select>
 <label><input type="checkbox" class="ck" ${c.wr?"checked":""} onchange="setWr(this.checked)">Μάθημα με γραπτές προαγωγικές/απολυτήριες εξετάσεις</label>
@@ -127,9 +232,11 @@ const nrm=x=>String(x).trim().toLowerCase().replace(/[.\s·]/g,"").normalize("NF
 function ov(c,s){let a=0,w=0;c.cols.forEach(k=>{if(k.type==="test"||k.type==="exam"){const n=gv(s,k);if(n!==null){a+=n*k.w;w+=k.w}}});return w?a/w:null}
 function cav(c,k){const x=c.students.map(s=>gv(s,k)).filter(n=>n!==null);return x.length?{a:x.reduce((p,q)=>p+q,0)/x.length,n:x.length,lo:Math.min(...x),hi:Math.max(...x)}:null}
 function cov(c){const x=c.students.map(s=>ov(c,s)).filter(n=>n!==null);return x.length?x.reduce((p,q)=>p+q,0)/x.length:null}
+// ----- Όψη: μέσοι όροι τάξης -----
 function stats(){const c=cls(),o=cov(c);return hd("Μέσοι όροι – "+c.name,back(c))+`<div class="btns np"><button onclick="window.print()">Εκτύπωση / PDF</button></div><div class="rpt"><h3>${esc(c.name)} – Σχολικό έτος ${esc(S.year)}</h3><div class="tw"><table><tr><th>Στήλη</th><th>Βαθμολογήθηκαν</th><th>Μ.Ο.</th><th>Ελάχιστος</th><th>Μέγιστος</th></tr>${c.cols.map(k=>{const a=cav(c,k);return a?`<tr><td>${esc(k.name)}</td><td>${a.n} από ${c.students.length}</td><td>${f1(a.a)}${p5k(c,k,a.a)}</td><td>${f1(a.lo)}${p5k(c,k,a.lo)}</td><td>${f1(a.hi)}${p5k(c,k,a.hi)}</td></tr>`:""}).join("")}<tr><td><b>Συνολικά (τεστ και διαγωνίσματα)</b></td><td></td><td><b>${f1(o)}${p5(c,o)}</b></td><td></td><td></td></tr></table></div><p>Ημερομηνία: ${fd(today())}</p></div>`}
 function chart(c,s){const rows=[["Συνολικά (τεστ και διαγωνίσματα)",ov(c,s),cov(c),!!c.s100]].concat(c.cols.map(k=>{const a=cav(c,k);return[k.name,gv(s,k),a&&a.a,is5(c,k)]})).filter(r=>r[1]!=null||r[2]!=null),W=v=>v==null?0:Math.max(1,v/20*280),B=(v,y,cl,f)=>`<rect x="0" y="${y}" width="${W(v)}" height="10" style="fill:var(${cl})"/><text x="${W(v)+6}" y="${y+9}">${f1(v)}${f&&v!=null?" ("+f1(v*5)+")":""}</text>`;
 return`<svg viewBox="0 0 360 ${rows.length*46+34}" width="100%" role="img" aria-label="Σύγκριση βαθμών"><g font-size="12" fill="currentColor"><rect x="0" y="4" width="10" height="10" style="fill:var(--ac)"/><text x="14" y="13">Μαθητής</text><rect x="90" y="4" width="10" height="10" style="fill:var(--mut)"/><text x="104" y="13">Μέσος όρος τάξης</text>`+rows.map(([n,a,b,f],i)=>{const y=30+i*46;return`<text x="0" y="${y+10}">${esc(n)}</text>${B(a,y+16,"--ac",f)}${B(b,y+30,"--mut",f)}`}).join("")+`</g></svg>`}
+// ----- Όψη: σύγκριση μαθητή με την τάξη, σε ένα ή περισσότερα τμήματα (αντιστοίχιση με αρ. μητρώου ή ονοματεπώνυμο) -----
 function cmp(){const c=cls(),s=stu(),m=[];S.classes.forEach(x=>{const t=x.id===c.id?s:x.students.find(y=>same(y,s));if(t)m.push([x,t])});v.sel=v.sel||m.map(([x])=>x.id);const P=m.filter(([x])=>v.sel.includes(x.id));
 return hd("Σύγκριση – "+s.last+" "+s.first,`go('st',{cid:'${c.id}',sid:'${s.id}'})`)+`<div class="np">`+(m.length>1?`<p class="mut">Ο μαθητής βρέθηκε και σε άλλα τμήματα (αντιστοίχιση με αρ. μητρώου ή ονοματεπώνυμο). Διάλεξε ποια θα συμπεριληφθούν:</p>${m.map(([x])=>`<label><input type="checkbox" class="ck" ${v.sel.includes(x.id)?"checked":""} onchange="tgl('${x.id}')">${esc(x.name)}</label>`).join("")}`:"")+`<div class="btns"><button onclick="window.print()">Εκτύπωση / PDF</button></div></div>
 <div class="rpt"><h3>${esc(s.last)} ${esc(s.first)} – Σχολικό έτος ${esc(S.year)}</h3>`+(P.length>1?`<div class="tw"><table><tr><th>Μάθημα / τμήμα</th><th>Μαθητής</th><th>Μ.Ο. τάξης</th><th>Διαφορά</th></tr>${P.map(([x,t])=>{const a=ov(x,t),b=cov(x);return`<tr><td>${esc(x.name)}</td><td>${f1(a)}${p5(x,a)}</td><td>${f1(b)}${p5(x,b)}</td><td>${a!=null&&b!=null?(a-b>0?"+":"")+f1(a-b):"–"}</td></tr>`}).join("")}</table></div>`:"")+P.map(([x,t])=>`<h3>${esc(x.name)}</h3>${chart(x,t)}`).join("")+`<p>Ημερομηνία: ${fd(today())}</p></div>`}
@@ -148,10 +255,13 @@ D("5. Μέσοι όροι τάξης και σύγκριση μαθητή",`<p>�
 D("6. Αναφορές, εκτύπωση, Excel",`<p>Στο τμήμα πάτα <b>Αναφορές</b>: ονομαστική κατάσταση τετραμήνων, πλήρης πίνακας ή φύλλο ανά μαθητή. «Εκτύπωση / PDF» ανοίγει το παράθυρο εκτύπωσης· διάλεξε εκτυπωτή ή «Αποθήκευση ως PDF». Η εξαγωγή σε Excel (.xlsx) ή CSV γίνεται από τις Αναφορές και από το «Αντίγραφα και μεταφορά».</p>`)+
 D("7. Αντίγραφα και μεταφορά κινητού ⇄ υπολογιστή",`<p>Τα δεδομένα μένουν μόνο στη συσκευή. Η εφαρμογή σου θυμίζει αντίγραφο όταν περάσουν 14 ημέρες. Ο πιο εύκολος τρόπος μεταφοράς:</p><ol><li>Στη μία συσκευή: <b>Αντίγραφα και μεταφορά</b> → στο κινητό «Αποστολή / κοινοποίηση», στον υπολογιστή «Λήψη αντιγράφου» (εμφανίζεται παράθυρο για θέση και όνομα αρχείου). Στο κινητό το αρχείο μπορεί να αποθηκευτεί και στις «Λήψεις».</li><li>Στείλε το αρχείο στον εαυτό σου (email, Google Drive, Viber ή Telegram).</li><li>Στην άλλη συσκευή: «Άνοιγμα αρχείου» → <b>Συγχώνευση</b>.</li></ol><p>Στη συγχώνευση, αν το ίδιο τμήμα υπάρχει και στις δύο συσκευές, κρατιέται <b>ολόκληρο</b> το τμήμα που άλλαξε πιο πρόσφατα. Γι' αυτό δούλευε κάθε τμήμα σε μία συσκευή τη φορά. Η «Αντικατάσταση» σβήνει όλα τα τρέχοντα δεδομένα. Προσοχή: το αρχείο περιέχει ονόματα και βαθμούς ανηλίκων. Στείλ' το μόνο σε ασφαλές κανάλι, σβήσ' το όταν δεν χρειάζεται και τήρησε την πολιτική του σχολείου.</p>`)+
 D("8. Ενημερώσεις",`<p>Έκδοση εφαρμογής: <b>${VER}</b>. Οι ενημερώσεις δεν εφαρμόζονται μόνες τους. Όταν υπάρχει νέα έκδοση εμφανίζεται μήνυμα στο πάνω μέρος και διαλέγεις «Ενημέρωση τώρα» ή «Αργότερα». Η ενημέρωση αλλάζει μόνο τα αρχεία της εφαρμογής και όχι τα δεδομένα σου. Πριν από κάθε ενημέρωση η εφαρμογή κρατά και ένα εσωτερικό αντίγραφο στη συσκευή, αλλά κάνε και δικό σου αντίγραφο σε αρχείο. Ο έλεγχος χρειάζεται σύνδεση στο internet.</p><div class="btns"><button class="s" onclick="chkUpd(true)">Έλεγχος για ενημέρωση</button></div>`)+
-D("9. Προσοχή και όροι χρήσης",`<ul><li>Δεν υπάρχει αυτόματος συγχρονισμός μεταξύ συσκευών· η μεταφορά γίνεται με αρχείο.</li><li>Δεν υπάρχει ακόμη μετακίνηση μαθητή σε άλλο τμήμα. Πρόσθεσέ τον στο νέο τμήμα και διέγραψέ τον από το παλιό.</li><li>Μην απεγκαταστήσεις την εφαρμογή και μην καθαρίσεις τα δεδομένα του Chrome χωρίς πρώτα να κάνεις αντίγραφο ασφαλείας.</li></ul><p>Η εφαρμογή προσφέρεται <b>δωρεάν, «ως έχει», χωρίς καμία εγγύηση</b>. Δεν υπάρχει ευθύνη για απώλεια δεδομένων ή για λάθη στους υπολογισμούς. Οι προτεινόμενοι μέσοι όροι και ετήσιοι βαθμοί είναι βοηθητικοί: ο τελικός βαθμός και η τήρηση της νομοθεσίας είναι ευθύνη του εκπαιδευτικού. Δεν συλλέγονται δεδομένα· όλα μένουν στη συσκευή σου.</p>`)}
+D("9. Προσοχή και όροι χρήσης",`<ul><li>Δεν υπάρχει αυτόματος συγχρονισμός μεταξύ συσκευών· η μεταφορά γίνεται με αρχείο.</li><li>Δεν υπάρχει ακόμη μετακίνηση μαθητή σε άλλο τμήμα. Πρόσθεσέ τον στο νέο τμήμα και διέγραψέ τον από το παλιό.</li><li>Μην απεγκαταστήσεις την εφαρμογή και μην καθαρίσεις τα δεδομένα του Chrome χωρίς πρώτα να κάνεις αντίγραφο ασφαλείας.</li></ul><p>Η εφαρμογή προσφέρεται <b>δωρεάν, «ως έχει», χωρίς καμία εγγύηση</b>. Δεν υπάρχει ευθύνη για απώλεια δεδομένων ή για λάθη στους υπολογισμούς. Οι προτεινόμενοι μέσοι όροι και ετήσιοι βαθμοί είναι βοηθητικοί: ο τελικός βαθμός και η τήρηση της νομοθεσίας είναι ευθύνη του εκπαιδευτικού. Δεν συλλέγονται δεδομένα· όλα μένουν στη συσκευή σου.</p>`)+
+D("10. Δημιουργός, άδεια και πηγαίος κώδικας",`<p>Δημιουργός: <b>Νικόλαος Παπανικολόπουλος Ι.</b> Copyright © 2026.</p><p>Η εφαρμογή είναι <b>ελεύθερο λογισμικό</b> με άδεια <b>GNU GPL-3.0 ή νεότερη</b>: μπορείς να τη χρησιμοποιείς, να την αντιγράφεις, να τη διανέμεις και να την τροποποιείς. Όποιος διανέμει τροποποιημένη έκδοση πρέπει να την προσφέρει με την ίδια άδεια και με διαθέσιμο τον πηγαίο κώδικα. Δεν παρέχεται καμία εγγύηση.</p><p>Πηγαίος κώδικας: <a class="lk" href="https://github.com/nikolaos1970/imerologio" target="_blank" rel="noopener">github.com/nikolaos1970/imerologio</a></p><p><b>Για προγραμματιστές:</b> όλη η εφαρμογή είναι ένα αρχείο (index.html) χωρίς εξωτερικές βιβλιοθήκες. Στην αρχή του κώδικα υπάρχει οδηγός με την αρχιτεκτονική, το μοντέλο δεδομένων και τους κανόνες ασφάλειας δεδομένων, και στο αποθετήριο το README.md με οδηγίες δοκιμής και έκδοσης.</p>`)}
+// ----- Όψη: ημερολόγιο τμήματος -----
 function dy(){const c=cls(),l=(c.dy||[]).slice().sort((a,b)=>a.d<b.d?1:-1);return hd("Ημερολόγιο – "+c.name,back(c))+`<div class="card"><label>Ημερομηνία</label><input type="date" id="dd" value="${today()}"><label>Είδος</label><select id="dt">${["Ύλη","Εργασία","Διαγώνισμα","Προθεσμία","Άλλο"].map(x=>`<option>${x}</option>`).join("")}</select><label>Σημείωση</label><textarea id="dx" rows="3"></textarea><div class="btns"><button onclick="addDy()">Προσθήκη</button></div></div>`+
 (l.map(e=>`<div class="card"><b>${fd(e.d)}</b> – ${esc(e.t)}<br>${esc(e.x)}<div class="btns"><button class="d sm" onclick="ask('Διαγραφή της σημείωσης;',()=>{cls().dy=cls().dy.filter(x=>x.id!=='${e.id}');save();render()})">Διαγραφή</button></div></div>`).join("")||'<div class="empty">Καμία σημείωση ακόμη. Γράψε εδώ την ύλη που διδάχθηκε, εργασίες, διαγωνίσματα και προθεσμίες.</div>')}
 function addDy(){const x=$("#dx").value.trim(),d=$("#dd").value;if(!x||!d)return toast("Συμπλήρωσε ημερομηνία και σημείωση");const c=cls();(c.dy=c.dy||[]).push({id:uid(),d:d,t:$("#dt").value,x:x});save();render()}
+// ----- Όψη: αναφορές και εκτύπωση (η rep() φτιάχνει το περιεχόμενο) -----
 function pr(){const c=cls();v.rt=v.rt||"term";return`<div class="np">${hd("Αναφορές – "+c.name,back(c))}<label>Τύπος αναφοράς</label><select onchange="v.rt=this.value;render()">${[["term","Ονομαστική κατάσταση τετραμήνων"],["full","Πλήρης πίνακας βαθμών"],["stu","Φύλλο ανά μαθητή"]].map(([a,b])=>`<option value="${a}" ${v.rt===a?"selected":""}>${b}</option>`).join("")}</select><div class="btns"><button onclick="window.print()">Εκτύπωση / PDF</button><button class="s" onclick="xlsx('${c.id}')">Excel (.xlsx)</button><button class="s" onclick="csv('${c.id}')">CSV</button></div><p class="mut">Στο παράθυρο εκτύπωσης διάλεξε εκτυπωτή ή «Αποθήκευση ως PDF».</p></div>`+rep(c)}
 function rep(c){const R=v.rt,tk=g=>c.cols.find(k=>k.type==="term"&&k.g===g),g=(s,k)=>{if(!(k&&s.g[k.id]))return"";const n=gv(s,k);return esc(s.g[k.id])+(is5(c,k)&&n!==null?" ("+f1(n*5)+")":"")},h=`<h3>${esc(c.name)} – Σχολικό έτος ${esc(S.year)}</h3>${anyS(c)?"<p><small>Κλίμακα 0–20, σε παρένθεση η κλίμακα 0–100.</small></p>":""}`,f=`<p>Ημερομηνία: ${fd(today())} &nbsp;&nbsp; Ο/Η διδάσκων/ουσα: ____________________</p>`;
 if(R==="stu")return`<div class="sheet">`+c.students.map(s=>`<div class="pg">${h}<h3>${esc(s.last)} ${esc(s.first)}</h3><table><tr><th>Αξιολόγηση</th><th>Βαθμός</th><th>Μ.Ο. τάξης</th></tr>${c.cols.map(k=>{const a=cav(c,k);return`<tr><td>${esc(k.name)}</td><td>${g(s,k)}</td><td>${a?f1(a.a)+p5k(c,k,a.a):""}</td></tr>`}).join("")}${ann(c,s)!==null?`<tr><td>Ετήσιος (πρόταση)</td><td>${ann(c,s)}</td><td></td></tr>`:""}</table><p>Παρατηρήσεις: ${esc(s.notes)}</p>${f}</div>`).join("")+`</div>`;
@@ -159,6 +269,7 @@ const cs=R==="full"?c.cols:[tk("1"),tk("2")].filter(Boolean),T=R==="term";
 return`<div class="sheet">${h}<div class="tw"><table><tr><th>α/α</th><th>Αρ. μητρώου</th><th>Επώνυμο</th><th>Όνομα</th><th>Πατρώνυμο</th>${cs.map(k=>`<th>${esc(k.name)}</th>`).join("")}${T?"<th>Ετήσιος (πρόταση)</th>":""}</tr>${c.students.map((s,i)=>`<tr><td>${i+1}</td><td>${esc(s.am)}</td><td>${esc(s.last)}</td><td>${esc(s.first)}</td><td>${esc(s.parent)}</td>${cs.map(k=>`<td>${g(s,k)}</td>`).join("")}${T?`<td>${q0(ann(c,s))}</td>`:""}</tr>`).join("")}<tr><td></td><td></td><td colspan="3"><b>Μ.Ο. τάξης</b></td>${cs.map(k=>{const a=cav(c,k);return`<td><b>${a?f1(a.a)+p5k(c,k,a.a):""}</b></td>`}).join("")}${T?`<td><b>${(()=>{const x=c.students.map(s=>ann(c,s)).filter(n=>n!==null);return x.length?f1(x.reduce((p,q)=>p+q,0)/x.length):""})()}</b></td>`:""}</tr></table></div>${f}</div>`}
 const fnm=n=>n.replace(/[\\\/:*?"<>|]/g,"_");
 function note(n){modal(`<h2>Το αρχείο ετοιμάστηκε</h2><p>Όνομα αρχείου: <b>${esc(n)}</b></p><p class="mut">Αν δεις ειδοποίηση λήψης, το αρχείο βρίσκεται στις «Λήψεις» (Downloads) της συσκευής. Αν δεν εμφανιστεί τίποτα, αντίγραψε το κείμενο από το πλαίσιο της σελίδας και κράτησέ το σε σημείωση ή email.</p><div class="btns"><button onclick="cm()">Εντάξει</button></div>`)}
+// ===== ΕΞΑΓΩΓΕΣ: λήψη/κοινοποίηση αρχείων, CSV, και XLSX χωρίς βιβλιοθήκες =====
 async function out(n,t,m,sh){n=fnm(n);const b=$("#bx");if(b&&typeof t==="string")b.value=t;const bl=t instanceof Blob?t:new Blob([t],{type:m+";charset=utf-8"});
 try{if(sh){const f=new File([bl],n,{type:m});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:n});return true}toast("Η κοινοποίηση δεν υποστηρίζεται εδώ. Χρησιμοποίησε τη λήψη.");return false}
 if(window.showSaveFilePicker){const h=await showSaveFilePicker({suggestedName:n});const w=await h.createWritable();await w.write(bl);await w.close();toast("Αποθηκεύτηκε: "+h.name);return true}}catch(e){if(e&&e.name==="AbortError")return false}
@@ -166,6 +277,7 @@ try{const a=document.createElement("a");a.href=URL.createObjectURL(bl);a.downloa
 function tbl(c){return[["α/α","Αρ. μητρώου","Επώνυμο","Όνομα","Πατρώνυμο"].concat(c.cols.map(k=>k.name),["Ετήσιος (πρόταση)"])].concat(c.students.map((s,i)=>[i+1,s.am,s.last,s.first,s.parent].concat(c.cols.map(k=>s.g[k.id]||""),[q0(ann(c,s))])))}
 function csv(id){const c=S.classes.find(x=>x.id===id),q=x=>'"'+String(x).replace(/"/g,'""')+'"';
 out(c.name+".csv","\ufeff"+tbl(c).map((a,r)=>a.map((x,j)=>q(r&&j>4?nz(x):q0(x))).join(";")).join("\r\n"),"text/csv")}
+// Ελάχιστος γραφέας ZIP (χωρίς συμπίεση) για το XLSX· ο αναγνώστης (unzip/readXlsx) χρησιμοποιεί το DecompressionStream του browser
 const CT=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
 const crc=b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CT[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0};
 function zip(fs){const e=new TextEncoder(),L=[],C=[],u16=x=>[x&255,x>>8&255],u32=x=>[x&255,x>>8&255,x>>16&255,x>>>24&255];let o=0;
@@ -185,6 +297,7 @@ out(c.name+".xlsx",zip([
 ["xl/styles.xml",`${H}<styleSheet xmlns="${M}"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`],
 ["xl/worksheets/sheet1.xml",`${H}<worksheet xmlns="${M}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="6" customWidth="1"/><col min="2" max="5" width="16" customWidth="1"/><col min="6" max="${A[0].length}" width="14" customWidth="1"/></cols><sheetData>${rows}</sheetData></worksheet>`]
 ]),ct+"sheet")}
+// ----- Όψη: αντίγραφα ασφαλείας και μεταφορά (imp = εισαγωγή αντιγράφου, mrg = συγχώνευση, rpl = αντικατάσταση) -----
 function bk(){return hd("Αντίγραφα και μεταφορά")+`<p class="mut">Τα δεδομένα μένουν μόνο σε αυτή τη συσκευή. Για αντίγραφο ή για μεταφορά σε άλλη συσκευή (π.χ. από κινητό σε υπολογιστή): πάτα «Λήψη αντιγράφου» (ή «Αποστολή / κοινοποίηση» για email, Drive, Viber), στείλε το αρχείο με USB ή email και στην άλλη συσκευή πάτα «Άνοιγμα αρχείου».</p>
 <div class="btns"><button onclick="bkp()">Λήψη αντιγράφου</button>${navigator.canShare?'<button class="s" onclick="bkp(true)">Αποστολή / κοινοποίηση</button>':""}<label class="fb">Άνοιγμα αρχείου<input type="file" accept=".json,application/json" onchange="rf(this)" hidden></label></div>
 <textarea id="bx" rows="5" placeholder="Εδώ εμφανίζεται το κείμενο του αντιγράφου. Μπορείς και να επικολλήσεις ένα αντίγραφο."></textarea><div class="btns"><button class="s" onclick="imp($('#bx').value)">Επαναφορά από κείμενο</button></div>
@@ -197,6 +310,7 @@ function mrg(){_d.classes.forEach(c=>{const i=S.classes.findIndex(x=>x.id===c.id
 function rpl(){S=Object.assign({year:S.year,avg:true,classes:[]},_d);save();cm();go("home");toast("Έγινε επαναφορά")}
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 render();if(window._rec)toast("Τα δεδομένα επαναφέρθηκαν από το εσωτερικό αντίγραφο ασφαλείας");
+// ===== ΕΝΗΜΕΡΩΣΕΙΣ PWA: η νέα έκδοση περιμένει (waiting)· ο χρήστης διαλέγει «Ενημέρωση τώρα» ή «Αργότερα» =====
 let REG=null,NEWV=0;
 function updBar(){$("#ub").innerHTML=NEWV?`<div class="ubc"><span>Υπάρχει νέα έκδοση.</span><button onclick="doUpd()">Ενημέρωση τώρα</button><button onclick="NEWV=0;updBar()">Αργότερα</button></div>`:""}
 function doUpd(){if(!REG||!REG.waiting)return;try{const p=localStorage.getItem(K);if(p)localStorage.setItem(K+"_snap",p)}catch(e){}window._rl=1;REG.waiting.postMessage("SKIP")}
