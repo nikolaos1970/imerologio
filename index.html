@@ -26,25 +26,40 @@
 <title>Ημερολόγιο Καθηγητή</title>
 <meta name="claude:search" content="Ημερολόγιο και βαθμολόγιο για καθηγητές λυκείου στο κινητό. Τμήματα, μαθητές, βαθμοί τετραμήνων, ημερολόγιο ύλης και εργασιών, εκτυπώσιμες αναφορές, εξαγωγή CSV για Excel και μεταφορά δεδομένων με αρχείο. Ήρεμο πράσινο περιβάλλον.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#2d6a4f">
+<meta name="theme-color" content="#a21e6b">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-:root{--bg:#f4f7f4;--card:#fff;--tx:#18271f;--mut:#5b6e63;--ac:#2d6a4f;--acx:#fff;--bd:#d5e0d8;--bad:#b3261e;--ok:#e1f0e7;--wn:#b87a00;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101a14;--card:#192620;--tx:#e5efe8;--mut:#93a89b;--ac:#7fd1a8;--acx:#0b1a12;--bd:#2b3d33;--bad:#ff8a80;--ok:#1c3a2b;--wn:#f0b84a}}
-:root[data-theme="dark"]{--bg:#101a14;--card:#192620;--tx:#e5efe8;--mut:#93a89b;--ac:#7fd1a8;--acx:#0b1a12;--bd:#2b3d33;--bad:#ff8a80;--ok:#1c3a2b;--wn:#f0b84a}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+/* Παλέτες χρωμάτων: a = φυστικί/φούξια (προεπιλογή), b = μπλε/κοραλί, g = πράσινη (παλιά), d = εκδοχή δοκιμής. Επιλέγεται με το data-pal στο <html>. */
+:root{--bg:#FBF8FA;--card:#FFFFFF;--tx:#2A1020;--mut:#6B5A66;--ac:#A21E6B;--acx:#FFFFFF;--bd:#E8D9E2;--bad:#B3261E;--ok:#E6F2CF;--wn:#B87A00;--c1:#C2378A;--c2:#6F9A1F;--sf:#FBE3F0;--sb:#A21E6B}
+:root[data-pal="b"]{--bg:#F6F8FC;--card:#FFFFFF;--tx:#102640;--mut:#4A5A73;--ac:#2F5D9B;--acx:#FFFFFF;--bd:#D5DEEC;--bad:#B3261E;--ok:#FDE8DC;--wn:#B87A00;--c1:#2F5D9B;--c2:#D4691A;--sf:#E3ECF8;--sb:#2F5D9B}
+:root[data-pal="g"]{--bg:#F4F7F4;--card:#FFFFFF;--tx:#18271F;--mut:#5B6E63;--ac:#2D6A4F;--acx:#FFFFFF;--bd:#D5E0D8;--bad:#B3261E;--ok:#E1F0E7;--wn:#B87A00;--c1:#2D6A4F;--c2:#5B6E63;--sf:#FFFFFF;--sb:#D5E0D8}
+:root[data-pal="d"]{--bg:#FAF6EF;--card:#FFFFFF;--tx:#2A2218;--mut:#6B5F4D;--ac:#A15C00;--acx:#FFFFFF;--bd:#E6DCC8;--bad:#B3261E;--ok:#FBEED8;--wn:#B87A00;--c1:#A15C00;--c2:#6B5F4D;--sf:#FFFFFF;--sb:#E6DCC8}
+
+@media screen and (prefers-color-scheme:dark){
+:root:not([data-theme="light"]){--bg:#1A1218;--card:#261A22;--tx:#F3E6EE;--mut:#BBA3B3;--ac:#F08CC4;--acx:#2A0A1E;--bd:#44303D;--bad:#FF8A80;--ok:#2A3A14;--wn:#F0B84A;--c1:#F08CC4;--c2:#A6CF55;--sf:#3A1F30;--sb:#F08CC4}
+:root[data-pal="b"]:not([data-theme="light"]){--bg:#0F1724;--card:#172235;--tx:#E6EEF9;--mut:#9FB1CC;--ac:#8DB4F0;--acx:#0B1A33;--bd:#2A3A55;--bad:#FF8A80;--ok:#3A2518;--wn:#F0B84A;--c1:#8DB4F0;--c2:#F0A860;--sf:#1D2C48;--sb:#8DB4F0}
+:root[data-pal="g"]:not([data-theme="light"]){--bg:#101A14;--card:#192620;--tx:#E5EFE8;--mut:#93A89B;--ac:#7FD1A8;--acx:#0B1A12;--bd:#2B3D33;--bad:#FF8A80;--ok:#1C3A2B;--wn:#F0B84A;--c1:#7FD1A8;--c2:#93A89B;--sf:#192620;--sb:#2B3D33}
+:root[data-pal="d"]:not([data-theme="light"]){--bg:#1A1610;--card:#262017;--tx:#EFE6D6;--mut:#B3A58C;--ac:#F0B060;--acx:#1A1105;--bd:#3D3426;--bad:#FF8A80;--ok:#3A2C14;--wn:#F0B84A;--c1:#F0B060;--c2:#B3A58C;--sf:#262017;--sb:#3D3426}
+}
+
+:root[data-theme="dark"]{--bg:#1A1218;--card:#261A22;--tx:#F3E6EE;--mut:#BBA3B3;--ac:#F08CC4;--acx:#2A0A1E;--bd:#44303D;--bad:#FF8A80;--ok:#2A3A14;--wn:#F0B84A;--c1:#F08CC4;--c2:#A6CF55;--sf:#3A1F30;--sb:#F08CC4}
+:root[data-theme="dark"][data-pal="b"]{--bg:#0F1724;--card:#172235;--tx:#E6EEF9;--mut:#9FB1CC;--ac:#8DB4F0;--acx:#0B1A33;--bd:#2A3A55;--bad:#FF8A80;--ok:#3A2518;--wn:#F0B84A;--c1:#8DB4F0;--c2:#F0A860;--sf:#1D2C48;--sb:#8DB4F0}
+:root[data-theme="dark"][data-pal="g"]{--bg:#101A14;--card:#192620;--tx:#E5EFE8;--mut:#93A89B;--ac:#7FD1A8;--acx:#0B1A12;--bd:#2B3D33;--bad:#FF8A80;--ok:#1C3A2B;--wn:#F0B84A;--c1:#7FD1A8;--c2:#93A89B;--sf:#192620;--sb:#2B3D33}
+:root[data-theme="dark"][data-pal="d"]{--bg:#1A1610;--card:#262017;--tx:#EFE6D6;--mut:#B3A58C;--ac:#F0B060;--acx:#1A1105;--bd:#3D3426;--bad:#FF8A80;--ok:#3A2C14;--wn:#F0B84A;--c1:#F0B060;--c2:#B3A58C;--sf:#262017;--sb:#3D3426}
 *{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 #app{max-width:680px;margin:0 auto;padding:14px 14px 90px}
 h1{font-size:26px;margin:6px 0 12px}h2{font-size:20px;margin:4px 0 10px}h3{margin:6px 0}.mt{margin-top:20px}
 .top{display:flex;align-items:center;gap:8px;margin-bottom:8px}.top h2{margin:0;flex:1}
 button,.fb{font:inherit;border:0;border-radius:12px;padding:12px 16px;background:var(--ac);color:var(--acx);min-height:48px;display:inline-flex;align-items:center}
-button.s,.fb{background:var(--card);color:var(--ac);border:1.5px solid var(--bd)}button.d{background:var(--card);color:var(--bad);border:1.5px solid var(--bd)}
+button.s,.fb{background:var(--card);color:var(--ac);border:1.5px solid var(--sb)}button.d{background:var(--card);color:var(--bad);border:1.5px solid var(--bd)}
 button.sm{min-height:40px;padding:6px 12px;font-size:15px}
 input,select,textarea{font:inherit;width:100%;padding:11px 12px;border:1.5px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);min-height:48px}
 input.bad{border-color:var(--bad)}input.ck{width:auto;min-height:0;margin-right:8px}label{display:block;margin:10px 0 4px;color:var(--mut);font-size:15px}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin:8px 0}.warn{border-color:var(--wn)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin:8px 0}.warn{border-color:var(--wn)}.card.row{background:var(--sf)}
 .row{display:flex;align-items:center;gap:10px;padding:13px 6px;border-bottom:1px solid var(--bd)}.row:last-child{border:0}
 .row .n{width:30px;color:var(--mut);text-align:right}.row .t{flex:1}small,.mut{color:var(--mut);font-size:14px}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
@@ -117,6 +132,14 @@ table{border-collapse:collapse}th,td{padding:5px 8px;border-bottom:1px solid var
       («imerologio_demo_v1») και σημαία S.demo. Η κανονική εφαρμογή αρνείται να
       εισάγει αντίγραφα με S.demo ή με τμήματα που έχουν id που αρχίζει από «demo».
 
+   ΧΡΩΜΑΤΑ
+   - Τα χρώματα είναι μεταβλητές CSS ανά παλέτα (:root[data-pal="a|b|g|d"]), με
+     ξεχωριστές τιμές για σκούρο θέμα. Η επιλογή του χρήστη αποθηκεύεται στο
+     K+"_pal" και ΟΧΙ στο S. Για νέα παλέτα: προσθέστε τους κανόνες CSS, το χρώμα
+     στο PTC και ένα κουμπί στη help(). Ελέγξτε αντίθεση ≥4,5:1 για κείμενο και
+     ≥3:1 για μπάρες γραφημάτων (c1 = μαθητής, c2 = μέσος όρος τάξης).
+   - Το demo.html είναι κλειδωμένο στην παλέτα d (πορτοκαλί).
+
    ΕΚΔΟΣΕΙΣ ΚΑΙ ΕΝΗΜΕΡΩΣΕΙΣ
    - Ο αριθμός έκδοσης είναι η σταθερά VER εδώ και η σταθερά V στο sw.js.
      Πρέπει να συμφωνούν. Για κάθε αλλαγή που θέλετε να φτάσει στους χρήστες,
@@ -142,10 +165,15 @@ table{border-collapse:collapse}th,td{padding:5px 8px;border-bottom:1px solid var
      (π.χ. python3 -m http.server) για να δουλέψει και ο service worker.
    - Αυτόματη «smoke» δοκιμή: tests/smoke.js (βλέπε README.md).
    ============================================================================ */
-const VER="1.8",K="imerologio_v1",$=s=>document.querySelector(s),uid=()=>Math.random().toString(36).slice(2,9);
+const VER="1.9",K="imerologio_v1",$=s=>document.querySelector(s),uid=()=>Math.random().toString(36).slice(2,9);
 const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const p2=n=>String(n).padStart(2,"0"),today=()=>{const d=new Date();return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())},fd=d=>d.split("-").reverse().join("/");
 const r1=x=>Math.round(x*10)/10,num=x=>{const n=parseFloat(String(x).replace(",","."));return isNaN(n)?null:n},nz=x=>String(x).replace(/^(-?\d+)\.(\d+)$/,"$1,$2"),q0=x=>x==null?"":x;
+// ===== ΠΑΛΕΤΑ ΧΡΩΜΑΤΩΝ: προτίμηση της συσκευής (χωριστά από τα δεδομένα S). Οι παλέτες ορίζονται στο CSS με το data-pal =====
+const PK=K+"_pal",PTC={a:"#a21e6b",b:"#2f5d9b",g:"#2d6a4f",d:"#a15c00"};
+function setPal(p,sv){if(!PTC[p])p="a";document.documentElement.setAttribute("data-pal",p);const m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",PTC[p]);if(sv){try{localStorage.setItem(PK,p)}catch(e){}}}
+function pickPal(p){setPal(p,1);document.querySelectorAll("[data-pb]").forEach(b=>b.className=b.dataset.pb===p?"":"s")}
+setPal(typeof mkDemo==="function"?"d":(()=>{try{return localStorage.getItem(PK)}catch(e){return null}})()||"a");
 // ===== ΚΑΤΑΣΤΑΣΗ: φόρτωση από localStorage, με αυτόματη ανάκτηση από το εσωτερικό αντίγραφο K+"_snap" =====
 let S=(()=>{const ld=k=>{try{const r=localStorage.getItem(k);return r?JSON.parse(r):null}catch(e){return null}},ok=d=>d&&Array.isArray(d.classes);let d=ld(K);if(!ok(d)){const b=ld(K+"_snap");if(ok(b)){d=b;window._rec=1}}if(ok(d))return d;const t=new Date(),y=t.getFullYear(),s=t.getMonth()>=8?y:y-1;return{year:s+"–"+(s+1),avg:true,classes:[]}})();
 let v={n:"home"};
@@ -235,7 +263,7 @@ function cov(c){const x=c.students.map(s=>ov(c,s)).filter(n=>n!==null);return x.
 // ----- Όψη: μέσοι όροι τάξης -----
 function stats(){const c=cls(),o=cov(c);return hd("Μέσοι όροι – "+c.name,back(c))+`<div class="btns np"><button onclick="window.print()">Εκτύπωση / PDF</button></div><div class="rpt"><h3>${esc(c.name)} – Σχολικό έτος ${esc(S.year)}</h3><div class="tw"><table><tr><th>Στήλη</th><th>Βαθμολογήθηκαν</th><th>Μ.Ο.</th><th>Ελάχιστος</th><th>Μέγιστος</th></tr>${c.cols.map(k=>{const a=cav(c,k);return a?`<tr><td>${esc(k.name)}</td><td>${a.n} από ${c.students.length}</td><td>${f1(a.a)}${p5k(c,k,a.a)}</td><td>${f1(a.lo)}${p5k(c,k,a.lo)}</td><td>${f1(a.hi)}${p5k(c,k,a.hi)}</td></tr>`:""}).join("")}<tr><td><b>Συνολικά (τεστ και διαγωνίσματα)</b></td><td></td><td><b>${f1(o)}${p5(c,o)}</b></td><td></td><td></td></tr></table></div><p>Ημερομηνία: ${fd(today())}</p></div>`}
 function chart(c,s){const rows=[["Συνολικά (τεστ και διαγωνίσματα)",ov(c,s),cov(c),!!c.s100]].concat(c.cols.map(k=>{const a=cav(c,k);return[k.name,gv(s,k),a&&a.a,is5(c,k)]})).filter(r=>r[1]!=null||r[2]!=null),W=v=>v==null?0:Math.max(1,v/20*280),B=(v,y,cl,f)=>`<rect x="0" y="${y}" width="${W(v)}" height="10" style="fill:var(${cl})"/><text x="${W(v)+6}" y="${y+9}">${f1(v)}${f&&v!=null?" ("+f1(v*5)+")":""}</text>`;
-return`<svg viewBox="0 0 360 ${rows.length*46+34}" width="100%" role="img" aria-label="Σύγκριση βαθμών"><g font-size="12" fill="currentColor"><rect x="0" y="4" width="10" height="10" style="fill:var(--ac)"/><text x="14" y="13">Μαθητής</text><rect x="90" y="4" width="10" height="10" style="fill:var(--mut)"/><text x="104" y="13">Μέσος όρος τάξης</text>`+rows.map(([n,a,b,f],i)=>{const y=30+i*46;return`<text x="0" y="${y+10}">${esc(n)}</text>${B(a,y+16,"--ac",f)}${B(b,y+30,"--mut",f)}`}).join("")+`</g></svg>`}
+return`<svg viewBox="0 0 360 ${rows.length*46+34}" width="100%" role="img" aria-label="Σύγκριση βαθμών"><g font-size="12" fill="currentColor"><rect x="0" y="4" width="10" height="10" style="fill:var(--c1)"/><text x="14" y="13">Μαθητής</text><rect x="90" y="4" width="10" height="10" style="fill:var(--c2)"/><text x="104" y="13">Μέσος όρος τάξης</text>`+rows.map(([n,a,b,f],i)=>{const y=30+i*46;return`<text x="0" y="${y+10}">${esc(n)}</text>${B(a,y+16,"--c1",f)}${B(b,y+30,"--c2",f)}`}).join("")+`</g></svg>`}
 // ----- Όψη: σύγκριση μαθητή με την τάξη, σε ένα ή περισσότερα τμήματα (αντιστοίχιση με αρ. μητρώου ή ονοματεπώνυμο) -----
 function cmp(){const c=cls(),s=stu(),m=[];S.classes.forEach(x=>{const t=x.id===c.id?s:x.students.find(y=>same(y,s));if(t)m.push([x,t])});v.sel=v.sel||m.map(([x])=>x.id);const P=m.filter(([x])=>v.sel.includes(x.id));
 return hd("Σύγκριση – "+s.last+" "+s.first,`go('st',{cid:'${c.id}',sid:'${s.id}'})`)+`<div class="np">`+(m.length>1?`<p class="mut">Ο μαθητής βρέθηκε και σε άλλα τμήματα (αντιστοίχιση με αρ. μητρώου ή ονοματεπώνυμο). Διάλεξε ποια θα συμπεριληφθούν:</p>${m.map(([x])=>`<label><input type="checkbox" class="ck" ${v.sel.includes(x.id)?"checked":""} onchange="tgl('${x.id}')">${esc(x.name)}</label>`).join("")}`:"")+`<div class="btns"><button onclick="window.print()">Εκτύπωση / PDF</button></div></div>
@@ -255,8 +283,9 @@ D("5. Μέσοι όροι τάξης και σύγκριση μαθητή",`<p>�
 D("6. Αναφορές, εκτύπωση, Excel",`<p>Στο τμήμα πάτα <b>Αναφορές</b>: ονομαστική κατάσταση τετραμήνων, πλήρης πίνακας ή φύλλο ανά μαθητή. «Εκτύπωση / PDF» ανοίγει το παράθυρο εκτύπωσης· διάλεξε εκτυπωτή ή «Αποθήκευση ως PDF». Η εξαγωγή σε Excel (.xlsx) ή CSV γίνεται από τις Αναφορές και από το «Αντίγραφα και μεταφορά».</p>`)+
 D("7. Αντίγραφα και μεταφορά κινητού ⇄ υπολογιστή",`<p>Τα δεδομένα μένουν μόνο στη συσκευή. Η εφαρμογή σου θυμίζει αντίγραφο όταν περάσουν 14 ημέρες. Ο πιο εύκολος τρόπος μεταφοράς:</p><ol><li>Στη μία συσκευή: <b>Αντίγραφα και μεταφορά</b> → στο κινητό «Αποστολή / κοινοποίηση», στον υπολογιστή «Λήψη αντιγράφου» (εμφανίζεται παράθυρο για θέση και όνομα αρχείου). Στο κινητό το αρχείο μπορεί να αποθηκευτεί και στις «Λήψεις».</li><li>Στείλε το αρχείο στον εαυτό σου (email, Google Drive, Viber ή Telegram).</li><li>Στην άλλη συσκευή: «Άνοιγμα αρχείου» → <b>Συγχώνευση</b>.</li></ol><p>Στη συγχώνευση, αν το ίδιο τμήμα υπάρχει και στις δύο συσκευές, κρατιέται <b>ολόκληρο</b> το τμήμα που άλλαξε πιο πρόσφατα. Γι' αυτό δούλευε κάθε τμήμα σε μία συσκευή τη φορά. Η «Αντικατάσταση» σβήνει όλα τα τρέχοντα δεδομένα. Προσοχή: το αρχείο περιέχει ονόματα και βαθμούς ανηλίκων. Στείλ' το μόνο σε ασφαλές κανάλι, σβήσ' το όταν δεν χρειάζεται και τήρησε την πολιτική του σχολείου.</p>`)+
 D("8. Ενημερώσεις",`<p>Έκδοση εφαρμογής: <b>${VER}</b>. Οι ενημερώσεις δεν εφαρμόζονται μόνες τους. Όταν υπάρχει νέα έκδοση εμφανίζεται μήνυμα στο πάνω μέρος και διαλέγεις «Ενημέρωση τώρα» ή «Αργότερα». Η ενημέρωση αλλάζει μόνο τα αρχεία της εφαρμογής και όχι τα δεδομένα σου. Πριν από κάθε ενημέρωση η εφαρμογή κρατά και ένα εσωτερικό αντίγραφο στη συσκευή, αλλά κάνε και δικό σου αντίγραφο σε αρχείο. Ο έλεγχος χρειάζεται σύνδεση στο internet.</p><div class="btns"><button class="s" onclick="chkUpd(true)">Έλεγχος για ενημέρωση</button></div>`)+
-D("9. Προσοχή και όροι χρήσης",`<ul><li>Δεν υπάρχει αυτόματος συγχρονισμός μεταξύ συσκευών· η μεταφορά γίνεται με αρχείο.</li><li>Δεν υπάρχει ακόμη μετακίνηση μαθητή σε άλλο τμήμα. Πρόσθεσέ τον στο νέο τμήμα και διέγραψέ τον από το παλιό.</li><li>Μην απεγκαταστήσεις την εφαρμογή και μην καθαρίσεις τα δεδομένα του Chrome χωρίς πρώτα να κάνεις αντίγραφο ασφαλείας.</li></ul><p>Η εφαρμογή προσφέρεται <b>δωρεάν, «ως έχει», χωρίς καμία εγγύηση</b>. Δεν υπάρχει ευθύνη για απώλεια δεδομένων ή για λάθη στους υπολογισμούς. Οι προτεινόμενοι μέσοι όροι και ετήσιοι βαθμοί είναι βοηθητικοί: ο τελικός βαθμός και η τήρηση της νομοθεσίας είναι ευθύνη του εκπαιδευτικού. Δεν συλλέγονται δεδομένα· όλα μένουν στη συσκευή σου.</p>`)+
-D("10. Δημιουργός, άδεια και πηγαίος κώδικας",`<p>Δημιουργός: <b>Νικόλαος Παπανικολόπουλος Ι.</b> Copyright © 2026.</p><p>Η εφαρμογή είναι <b>ελεύθερο λογισμικό</b> με άδεια <b>GNU GPL-3.0 ή νεότερη</b>: μπορείς να τη χρησιμοποιείς, να την αντιγράφεις, να τη διανέμεις και να την τροποποιείς. Όποιος διανέμει τροποποιημένη έκδοση πρέπει να την προσφέρει με την ίδια άδεια και με διαθέσιμο τον πηγαίο κώδικα. Δεν παρέχεται καμία εγγύηση.</p><p>Πηγαίος κώδικας: <a class="lk" href="https://github.com/nikolaos1970/imerologio" target="_blank" rel="noopener">github.com/nikolaos1970/imerologio</a></p><p><b>Για προγραμματιστές:</b> όλη η εφαρμογή είναι ένα αρχείο (index.html) χωρίς εξωτερικές βιβλιοθήκες. Στην αρχή του κώδικα υπάρχει οδηγός με την αρχιτεκτονική, το μοντέλο δεδομένων και τους κανόνες ασφάλειας δεδομένων, και στο αποθετήριο το README.md με οδηγίες δοκιμής και έκδοσης.</p>`)}
+D("9. Χρώματα εφαρμογής",typeof mkDemo==="function"?`<p>Στην εκδοχή δοκιμής τα χρώματα είναι σταθερά (πορτοκαλί), ώστε να ξεχωρίζει από την κανονική εφαρμογή.</p>`:`<p>Διάλεξε τη παλέτα που σε βολεύει. Η επιλογή ισχύει μόνο σε αυτή τη συσκευή και δεν επηρεάζει τα δεδομένα σου. Λειτουργούν και με φωτεινό και με σκούρο θέμα του κινητού.</p><div class="btns">${[["a","Φυστικί και φούξια"],["b","Μπλε και κοραλί"],["g","Πράσινη (παλιά)"]].map(([k,n])=>`<button data-pb="${k}" class="${document.documentElement.getAttribute("data-pal")===k?"":"s"}" onclick="pickPal('${k}')">${n}</button>`).join("")}</div><p class="mut">Η «Μπλε και κοραλί» ξεχωρίζει καλύτερα στα γραφήματα για όσους έχουν αχρωματοψία κόκκινου-πράσινου.</p>`)+
+D("10. Προσοχή και όροι χρήσης",`<ul><li>Δεν υπάρχει αυτόματος συγχρονισμός μεταξύ συσκευών· η μεταφορά γίνεται με αρχείο.</li><li>Δεν υπάρχει ακόμη μετακίνηση μαθητή σε άλλο τμήμα. Πρόσθεσέ τον στο νέο τμήμα και διέγραψέ τον από το παλιό.</li><li>Μην απεγκαταστήσεις την εφαρμογή και μην καθαρίσεις τα δεδομένα του Chrome χωρίς πρώτα να κάνεις αντίγραφο ασφαλείας.</li></ul><p>Η εφαρμογή προσφέρεται <b>δωρεάν, «ως έχει», χωρίς καμία εγγύηση</b>. Δεν υπάρχει ευθύνη για απώλεια δεδομένων ή για λάθη στους υπολογισμούς. Οι προτεινόμενοι μέσοι όροι και ετήσιοι βαθμοί είναι βοηθητικοί: ο τελικός βαθμός και η τήρηση της νομοθεσίας είναι ευθύνη του εκπαιδευτικού. Δεν συλλέγονται δεδομένα· όλα μένουν στη συσκευή σου.</p>`)+
+D("11. Δημιουργός, άδεια και πηγαίος κώδικας",`<p>Δημιουργός: <b>Νικόλαος Παπανικολόπουλος Ι.</b> Copyright © 2026.</p><p>Η εφαρμογή είναι <b>ελεύθερο λογισμικό</b> με άδεια <b>GNU GPL-3.0 ή νεότερη</b>: μπορείς να τη χρησιμοποιείς, να την αντιγράφεις, να τη διανέμεις και να την τροποποιείς. Όποιος διανέμει τροποποιημένη έκδοση πρέπει να την προσφέρει με την ίδια άδεια και με διαθέσιμο τον πηγαίο κώδικα. Δεν παρέχεται καμία εγγύηση.</p><p>Πηγαίος κώδικας: <a class="lk" href="https://github.com/nikolaos1970/imerologio" target="_blank" rel="noopener">github.com/nikolaos1970/imerologio</a></p><p><b>Για προγραμματιστές:</b> όλη η εφαρμογή είναι ένα αρχείο (index.html) χωρίς εξωτερικές βιβλιοθήκες. Στην αρχή του κώδικα υπάρχει οδηγός με την αρχιτεκτονική, το μοντέλο δεδομένων και τους κανόνες ασφάλειας δεδομένων, και στο αποθετήριο το README.md με οδηγίες δοκιμής και έκδοσης.</p>`)}
 // ----- Όψη: ημερολόγιο τμήματος -----
 function dy(){const c=cls(),l=(c.dy||[]).slice().sort((a,b)=>a.d<b.d?1:-1);return hd("Ημερολόγιο – "+c.name,back(c))+`<div class="card"><label>Ημερομηνία</label><input type="date" id="dd" value="${today()}"><label>Είδος</label><select id="dt">${["Ύλη","Εργασία","Διαγώνισμα","Προθεσμία","Άλλο"].map(x=>`<option>${x}</option>`).join("")}</select><label>Σημείωση</label><textarea id="dx" rows="3"></textarea><div class="btns"><button onclick="addDy()">Προσθήκη</button></div></div>`+
 (l.map(e=>`<div class="card"><b>${fd(e.d)}</b> – ${esc(e.t)}<br>${esc(e.x)}<div class="btns"><button class="d sm" onclick="ask('Διαγραφή της σημείωσης;',()=>{cls().dy=cls().dy.filter(x=>x.id!=='${e.id}');save();render()})">Διαγραφή</button></div></div>`).join("")||'<div class="empty">Καμία σημείωση ακόμη. Γράψε εδώ την ύλη που διδάχθηκε, εργασίες, διαγωνίσματα και προθεσμίες.</div>')}

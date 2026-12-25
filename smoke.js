@@ -96,6 +96,19 @@ const blobToBuffer = (w, blob) =>
   });
   ok("αυτόματη ανάκτηση από το εσωτερικό αντίγραφο", L2.E("S.classes[0].name") === "Σώθηκε", L2.E("S.classes.length"));
 
+  // 7. Παλέτα χρωμάτων: προεπιλογή, επιλογή, αποθήκευση (στο demo είναι κλειδωμένη στη «d»)
+  const isDemo = E("typeof mkDemo==='function'");
+  const pal = (x) => x.E('document.documentElement.getAttribute("data-pal")');
+  ok("προεπιλεγμένη παλέτα", pal({ E }) === (isDemo ? "d" : "a"), pal({ E }));
+  if (!isDemo) {
+    E(`v={n:"help"};render();`);
+    ok("η Βοήθεια δείχνει 3 επιλογές παλέτας", E("document.querySelectorAll('[data-pb]').length") === 3);
+    E(`pickPal("b")`);
+    ok("η επιλογή παλέτας αλλάζει και αποθηκεύεται", pal({ E }) === "b" && w.localStorage.getItem(E("PK")) === "b");
+    const L3 = load((w3) => w3.localStorage.setItem(key + "_pal", "g"));
+    ok("η αποθηκευμένη παλέτα φορτώνεται στην εκκίνηση", pal(L3) === "g", pal(L3));
+  }
+
   console.log(failed ? `\n${failed} αποτυχίες` : "\nΌλες οι δοκιμές πέρασαν");
   process.exit(failed ? 1 : 0);
 })();
